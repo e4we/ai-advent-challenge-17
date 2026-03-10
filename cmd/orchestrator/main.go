@@ -94,15 +94,21 @@ func main() {
 	defer stop()
 
 	// Запустить MCP-сервер как дочерний процесс
+	var serverStderr bytes.Buffer
 	cmd := exec.CommandContext(ctx, serverBin)
 	cmd.Env = os.Environ() // передаём GITHUB_TOKEN и прочие env
+	cmd.Stderr = io.MultiWriter(os.Stderr, &serverStderr)
 
 	transport := &mcp.CommandTransport{Command: cmd}
 	client := mcp.NewClient(&mcp.Implementation{Name: "orchestrator", Version: "0.1.0"}, nil)
 
 	session, err := client.Connect(ctx, transport, nil)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error: failed to connect to MCP server: %v\n", err)
+		if captured := strings.TrimSpace(serverStderr.String()); captured != "" {
+			fmt.Fprintf(os.Stderr, "Error: MCP server failed to start: %s\n", captured)
+		} else {
+			fmt.Fprintf(os.Stderr, "Error: failed to connect to MCP server: %v\n", err)
+		}
 		os.Exit(1)
 	}
 	defer session.Close()
