@@ -11,15 +11,19 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"os/signal"
+	"slices"
 	"strings"
+	"syscall"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 const (
-	anthropicAPIURL = "https://api.anthropic.com/v1/messages"
-	anthropicModel  = "claude-haiku-4-5-20251001"
-	maxTokens       = 4096
+	anthropicAPIURL    = "https://api.anthropic.com/v1/messages"
+	anthropicModel     = "claude-haiku-4-5-20251001"
+	maxTokens          = 4096
+	maxAgentIterations = 10
 )
 
 // --- Anthropic API types ---
@@ -36,8 +40,8 @@ type anthropicMessage struct {
 }
 
 type anthropicContentBlock struct {
-	Type      string `json:"type"`
-	Text      string `json:"text,omitempty"`
+	Type string `json:"type"`
+	Text string `json:"text,omitempty"`
 	// tool_use fields
 	ID    string `json:"id,omitempty"`
 	Name  string `json:"name,omitempty"`
@@ -86,7 +90,8 @@ func main() {
 	}
 	logger.Printf("Using server binary: %s", serverBin)
 
-	ctx := context.Background()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
 	// Запустить MCP-сервер как дочерний процесс
 	cmd := exec.CommandContext(ctx, serverBin)
@@ -165,8 +170,12 @@ func runAgenticLoop(
 	session *mcp.ClientSession,
 	logger *log.Logger,
 ) (string, []anthropicMessage, error) {
-	for {
-		resp, err := callAnthropicAPI(apiKey, tools, messages)
+	messages = slices.Clone(messages)
+	for iteration := 0; ; iteration++ {
+		if iteration >= maxAgentIterations {
+			return "", messages, fmt.Errorf("agentic loop exceeded %d iterations, stopping to prevent runaway API usage", maxAgentIterations)
+		}
+		resp, err := callAnthropicAPI(ctx, apiKey, tools, messages)
 		if err != nil {
 			return "", messages, fmt.Errorf("Anthropic API error: %w", err)
 		}
@@ -231,7 +240,7 @@ func runAgenticLoop(
 }
 
 // callAnthropicAPI отправляет запрос к Anthropic API.
-func callAnthropicAPI(apiKey string, tools []anthropicTool, messages []anthropicMessage) (*anthropicResponse, error) {
+func callAnthropicAPI(ctx context.Context, apiKey string, tools []anthropicTool, messages []anthropicMessage) (*anthropicResponse, error) {
 	reqBody := anthropicRequest{
 		Model:     anthropicModel,
 		MaxTokens: maxTokens,
@@ -244,7 +253,7 @@ func callAnthropicAPI(apiKey string, tools []anthropicTool, messages []anthropic
 		return nil, fmt.Errorf("failed to marshal request: %w", err)
 	}
 
-	req, err := http.NewRequest("POST", anthropicAPIURL, bytes.NewReader(data))
+	req, err := http.NewRequestWithContext(ctx, "POST", anthropicAPIURL, bytes.NewReader(data))
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}

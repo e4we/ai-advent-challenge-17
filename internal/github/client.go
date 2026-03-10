@@ -143,7 +143,7 @@ func wrapGitHubError(err error) error {
 	}
 	var errResp *github.ErrorResponse
 	if errors.As(err, &errResp) {
-		return fmt.Errorf("GitHub API error %d: %s", errResp.Response.StatusCode, errResp.Message)
+		return fmt.Errorf("GitHub API error %d: %s: %w", errResp.Response.StatusCode, errResp.Message, err)
 	}
 	return err
 }

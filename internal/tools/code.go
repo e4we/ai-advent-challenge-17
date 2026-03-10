@@ -3,11 +3,12 @@ package tools
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
-	"strings"
 
 	ghclient "github-mcp-server/internal/github"
 
+	"github.com/google/go-github/v69/github"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
@@ -39,8 +40,8 @@ func RegisterCodeTools(s *mcp.Server, gh ghclient.GitHubClient) {
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input getFileContentInput) (*mcp.CallToolResult, any, error) {
 		content, err := gh.GetFileContent(ctx, input.Owner, input.Repo, input.Path)
 		if err != nil {
-			// Специальное сообщение для 404
-			if strings.Contains(err.Error(), "404") || strings.Contains(err.Error(), "Not Found") {
+			var errResp *github.ErrorResponse
+			if errors.As(err, &errResp) && errResp.Response.StatusCode == 404 {
 				return errorResult(fmt.Sprintf("File not found: %s", input.Path)), nil, nil
 			}
 			return errorResult(fmt.Sprintf("Failed to get file %q: %v", input.Path, err)), nil, nil

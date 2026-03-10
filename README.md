@@ -4,7 +4,7 @@ MCP-сервер для работы с GitHub через Claude. Предост
 
 ## Требования
 
-- Go 1.23+
+- Go 1.25+
 - `GITHUB_TOKEN` — Personal Access Token GitHub
 - `ANTHROPIC_API_KEY` — API-ключ Anthropic (только для оркестратора)
 
