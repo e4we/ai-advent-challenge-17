@@ -14,10 +14,10 @@ import (
 type repoSummary struct {
 	Name        string `json:"name"`
 	FullName    string `json:"full_name,omitempty"`
-	Description string `json:"description"`
-	Language    string `json:"language"`
+	Description string `json:"description,omitempty"`
+	Language    string `json:"language,omitempty"`
 	StarsCount  int    `json:"stars_count"`
-	URL         string `json:"url"`
+	URL         string `json:"url,omitempty"`
 }
 
 // repoDetail — полная информация о репозитории для get_repo.
@@ -38,11 +38,11 @@ type repoDetail struct {
 // --- list_repos ---
 
 type listReposInput struct {
-	Owner string `json:"owner" jsonschema:"description=GitHub username or organization name,required"`
+	Owner string `json:"owner" jsonschema:"GitHub username or organization name"`
 }
 
 // RegisterRepoTools регистрирует все инструменты для работы с репозиториями на сервере.
-func RegisterRepoTools(s *mcp.Server, gh *ghclient.Client) {
+func RegisterRepoTools(s *mcp.Server, gh ghclient.GitHubClient) {
 	mcp.AddTool(s, &mcp.Tool{
 		Name:        "list_repos",
 		Description: "List repositories for a GitHub user or organization",
@@ -68,8 +68,8 @@ func RegisterRepoTools(s *mcp.Server, gh *ghclient.Client) {
 	// --- get_repo ---
 
 	type getRepoInput struct {
-		Owner string `json:"owner" jsonschema:"required"`
-		Repo  string `json:"repo" jsonschema:"required"`
+		Owner string `json:"owner" jsonschema:"GitHub username or organization name"`
+		Repo  string `json:"repo" jsonschema:"Repository name"`
 	}
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -104,7 +104,7 @@ func RegisterRepoTools(s *mcp.Server, gh *ghclient.Client) {
 	// --- search_repos ---
 
 	type searchReposInput struct {
-		Query string `json:"query" jsonschema:"description=Search query using GitHub search syntax,required"`
+		Query string `json:"query" jsonschema:"Search query using GitHub search syntax"`
 	}
 
 	mcp.AddTool(s, &mcp.Tool{

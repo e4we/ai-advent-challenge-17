@@ -24,13 +24,13 @@ type textMatch struct {
 }
 
 // RegisterCodeTools регистрирует инструменты для работы с кодом на сервере.
-func RegisterCodeTools(s *mcp.Server, gh *ghclient.Client) {
+func RegisterCodeTools(s *mcp.Server, gh ghclient.GitHubClient) {
 	// --- get_file_content ---
 
 	type getFileContentInput struct {
-		Owner string `json:"owner" jsonschema:"required"`
-		Repo  string `json:"repo" jsonschema:"required"`
-		Path  string `json:"path" jsonschema:"description=File path relative to repository root,required"`
+		Owner string `json:"owner" jsonschema:"GitHub username or organization name"`
+		Repo  string `json:"repo" jsonschema:"Repository name"`
+		Path  string `json:"path" jsonschema:"File path relative to repository root"`
 	}
 
 	mcp.AddTool(s, &mcp.Tool{
@@ -53,7 +53,7 @@ func RegisterCodeTools(s *mcp.Server, gh *ghclient.Client) {
 	// --- search_code ---
 
 	type searchCodeInput struct {
-		Query string `json:"query" jsonschema:"description=Code search query. Use qualifiers like 'repo:owner/name' to narrow scope,required"`
+		Query string `json:"query" jsonschema:"Code search query. Use qualifiers like repo:owner/name to narrow scope"`
 	}
 
 	mcp.AddTool(s, &mcp.Tool{

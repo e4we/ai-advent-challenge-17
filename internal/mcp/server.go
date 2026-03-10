@@ -8,7 +8,7 @@ import (
 )
 
 // NewServer создаёт MCP-сервер и регистрирует все 5 инструментов.
-func NewServer(gh *ghclient.Client) *mcp.Server {
+func NewServer(gh ghclient.GitHubClient) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{
 		Name:    "github-mcp-server",
 		Version: "0.1.0",

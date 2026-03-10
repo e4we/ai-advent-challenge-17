@@ -10,9 +10,35 @@ import (
 	"golang.org/x/oauth2"
 )
 
+// GitHubClient — интерфейс для мокирования в тестах.
+type GitHubClient interface {
+	ListRepos(ctx context.Context, owner string) ([]*github.Repository, error)
+	GetRepo(ctx context.Context, owner, repo string) (*github.Repository, error)
+	SearchRepos(ctx context.Context, query string) ([]*github.Repository, error)
+	GetFileContent(ctx context.Context, owner, repo, path string) (string, error)
+	SearchCode(ctx context.Context, query string) ([]*github.CodeResult, error)
+}
+
 // Client — обёртка над github.Client с методами для всех нужных операций.
 type Client struct {
 	gh *github.Client
+}
+
+// Убеждаемся что Client реализует GitHubClient
+var _ GitHubClient = (*Client)(nil)
+
+// SetBaseURL подменяет базовый URL GitHub API — используется в тестах с httptest.
+// Ожидает URL вида "http://host:port" (без trailing slash).
+// go-github добавляет "/api/v3/" к URL если хост не содержит "api.".
+// Чтобы избежать этого, передаём baseURL+"/api/v3/" и используем его напрямую.
+func (c *Client) SetBaseURL(baseURL string) error {
+	apiURL := baseURL + "/api/v3/"
+	newGH, err := c.gh.WithEnterpriseURLs(apiURL, apiURL)
+	if err != nil {
+		return err
+	}
+	c.gh = newGH
+	return nil
 }
 
 // NewClient создаёт аутентифицированный GitHub-клиент.
